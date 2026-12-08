@@ -1,6 +1,6 @@
 //! Client functions for [`embedded_io_async`]-based IO.
 
-use core::{error::Error as CoreError, fmt::Debug};
+use core::error::Error as CoreError;
 
 use defmt_or_log::*;
 use embedded_io_async::{Read, ReadExactError, Write};
@@ -16,20 +16,21 @@ use crate::pdu::{CrcError, ValidationError};
 
 async fn write_frame<T, E>(mut dst: impl Write<Error = E>, frame: &T) -> Result<(), E>
 where
-    T: IntoBytes + Immutable + Debug,
+    T: IntoBytes + Immutable,
 {
-    trace!("Writing frame: {:?}", frame);
+    // Bytes log with both defmt and log.
+    trace!("Writing frame: {:?}", frame.as_bytes());
     dst.write_all(frame.as_bytes()).await?;
     dst.flush().await
 }
 
 async fn read_frame<T, E>(mut src: impl Read<Error = E>) -> Result<T, ReadExactError<E>>
 where
-    T: FromBytes + IntoBytes + Debug,
+    T: FromBytes + IntoBytes + Immutable,
 {
     let mut message = T::new_zeroed();
     src.read_exact(message.as_mut_bytes()).await?;
-    trace!("Read frame: {:?}", message);
+    trace!("Read frame: {:?}", message.as_bytes());
     Ok(message)
 }
 
